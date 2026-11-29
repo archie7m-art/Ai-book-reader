@@ -45,70 +45,31 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     recognition: null
   };
 
-  const el = {
-    overviewScreen: document.getElementById("overviewScreen"),
-    workspaceScreen: document.getElementById("workspaceScreen"),
-    openAppBtn: document.getElementById("openAppBtn"),
-    heroOpenAppBtn: document.getElementById("heroOpenAppBtn"),
-    heroSampleLaunchBtn: document.getElementById("heroSampleLaunchBtn"),
-    backOverviewBtn: document.getElementById("backOverviewBtn"),
-    brandHomeBtn: document.getElementById("brandHomeBtn"),
-    apiStatusPill: document.getElementById("apiStatusPill"),
-
-    voiceBtn: document.getElementById("voiceBtn"),
-    voiceBtnLabel: document.getElementById("voiceBtnLabel"),
-    stopSpeechBtn: document.getElementById("stopSpeechBtn"),
-    voiceStatusText: document.getElementById("voiceStatusText"),
-    activePageBadge: document.getElementById("activePageBadge"),
-
-    toolsMenuBtn: document.getElementById("toolsMenuBtn"),
-    toolsDropdownMenu: document.getElementById("toolsDropdownMenu"),
-    pdfFileInput: document.getElementById("pdfFileInput"),
-
-    streamFeed: document.getElementById("streamFeed"),
-    promptForm: document.getElementById("promptForm"),
-    promptInput: document.getElementById("promptInput"),
-
-    pdfRailToggleBtn: document.getElementById("pdfRailToggleBtn"),
-    railUploadBtn: document.getElementById("railUploadBtn"),
-    pdfDrawerBackdrop: document.getElementById("pdfDrawerBackdrop"),
-    pdfDrawer: document.getElementById("pdfDrawer"),
-    closePdfDrawerBtn: document.getElementById("closePdfDrawerBtn"),
-    widenPdfBtn: document.getElementById("widenPdfBtn"),
-
-    docTitleLabel: document.getElementById("docTitleLabel"),
-    prevPageBtn: document.getElementById("prevPageBtn"),
-    nextPageBtn: document.getElementById("nextPageBtn"),
-    pageCounterText: document.getElementById("pageCounterText"),
-    pdfCanvas: document.getElementById("pdfCanvas"),
-    pageTextStage: document.getElementById("pageTextStage"),
-
-    settingsModal: document.getElementById("settingsModal"),
-    closeSettingsBtn: document.getElementById("closeSettingsBtn"),
-    geminiApiKeyInput: document.getElementById("geminiApiKeyInput"),
-    geminiModelSelect: document.getElementById("geminiModelSelect"),
-    customModelInput: document.getElementById("customModelInput"),
-    externalCheckUrlInput: document.getElementById("externalCheckUrlInput"),
-    connectionTestResult: document.getElementById("connectionTestResult"),
-    testApiBtn: document.getElementById("testApiBtn"),
-    disconnectApiBtn: document.getElementById("disconnectApiBtn"),
-    connectApiBtn: document.getElementById("connectApiBtn")
-  };
+  function getEl(id) {
+    return document.getElementById(id);
+  }
 
   function setPdfDrawerOpen(force) {
     const nextOpen = typeof force === "boolean" ? force : !state.pdfOpen;
     state.pdfOpen = nextOpen;
-    el.pdfDrawer.classList.toggle("closed", !nextOpen);
-    el.pdfDrawerBackdrop.classList.toggle("hidden", !nextOpen);
-    el.pdfRailToggleBtn.classList.toggle("active", nextOpen);
-    el.pdfRailToggleBtn.setAttribute("aria-expanded", String(nextOpen));
+    const drawer = getEl("pdfDrawer");
+    const backdrop = getEl("pdfDrawerBackdrop");
+    const toggleBtn = getEl("pdfRailToggleBtn");
+    if (drawer) drawer.classList.toggle("closed", !nextOpen);
+    if (backdrop) backdrop.classList.toggle("hidden", !nextOpen);
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("active", nextOpen);
+      toggleBtn.setAttribute("aria-expanded", String(nextOpen));
+    }
   }
 
   function getSelectedModelId() {
-    if (el.geminiModelSelect.value === "custom") {
-      return (el.customModelInput.value || "gemini-2.5-flash").trim();
+    const sel = getEl("geminiModelSelect");
+    const custom = getEl("customModelInput");
+    if (sel && sel.value === "custom") {
+      return ((custom && custom.value) || "gemini-2.5-flash").trim();
     }
-    return (el.geminiModelSelect.value || "gemini-2.5-flash").trim();
+    return ((sel && sel.value) || "gemini-2.5-flash").trim();
   }
 
   function wipeMemoryConnection() {
@@ -118,27 +79,34 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
   }
 
   function updateApiStatusBadge() {
+    const pill = getEl("apiStatusPill");
+    if (!pill) return;
     if (sessionConn.connected && sessionConn.geminiApiKey) {
-      el.apiStatusPill.textContent = sessionConn.externalCheckUrl
+      pill.textContent = sessionConn.externalCheckUrl
         ? "Connected (Memory + Ext)"
         : "Connected (Memory)";
-      el.apiStatusPill.classList.add("connected");
+      pill.classList.add("connected");
     } else {
-      el.apiStatusPill.textContent = "API: Disconnected";
-      el.apiStatusPill.classList.remove("connected");
+      pill.textContent = "API: Disconnected";
+      pill.classList.remove("connected");
     }
   }
 
   function connectSessionApi() {
-    const key = el.geminiApiKeyInput.value.trim();
+    const keyInput = getEl("geminiApiKeyInput");
+    const extInput = getEl("externalCheckUrlInput");
+    const statusBox = getEl("connectionTestResult");
+    const key = keyInput ? keyInput.value.trim() : "";
     if (!key) {
-      el.connectionTestResult.classList.remove("hidden");
-      el.connectionTestResult.textContent = "Enter an API key in the box first to connect.";
+      if (statusBox) {
+        statusBox.classList.remove("hidden");
+        statusBox.textContent = "Enter an API key in the box first to connect.";
+      }
       return;
     }
     sessionConn.geminiApiKey = key;
     sessionConn.geminiModel = getSelectedModelId();
-    sessionConn.externalCheckUrl = el.externalCheckUrlInput.value.trim();
+    sessionConn.externalCheckUrl = extInput ? extInput.value.trim() : "";
     sessionConn.connected = true;
     updateApiStatusBadge();
     pushLog("api_connection", "connected", `In-memory session connected (${sessionConn.geminiModel}; no storage)`);
@@ -147,21 +115,32 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
 
   function disconnectSessionApi() {
     wipeMemoryConnection();
-    el.geminiApiKeyInput.value = "";
-    el.externalCheckUrlInput.value = "";
+    const keyInput = getEl("geminiApiKeyInput");
+    const extInput = getEl("externalCheckUrlInput");
+    const statusBox = getEl("connectionTestResult");
+    if (keyInput) keyInput.value = "";
+    if (extInput) extInput.value = "";
     updateApiStatusBadge();
     pushLog("api_connection", "disconnected", "Disconnected and wiped key from session memory");
-    el.connectionTestResult.classList.remove("hidden");
-    el.connectionTestResult.textContent = "Disconnected. Key wiped from memory.";
+    if (statusBox) {
+      statusBox.classList.remove("hidden");
+      statusBox.textContent = "Disconnected. Key wiped from memory.";
+    }
   }
 
   function nowTime() {
     return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
+  function makeId() {
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : String(Date.now() + Math.random());
+  }
+
   function pushInsight(title, body, page = state.currentPage) {
     state.items.push({
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+      id: makeId(),
       kind: "insight",
       title,
       body,
@@ -173,7 +152,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
 
   function pushLog(toolName, status, detail, page = state.currentPage) {
     state.items.push({
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+      id: makeId(),
       kind: "log",
       title: `${toolName} • ${status}`,
       body: detail,
@@ -183,7 +162,17 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     renderFeed();
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function renderFeed() {
+    const feed = getEl("streamFeed");
+    if (!feed) return;
     const filtered = state.items.filter((item) => {
       if (state.filter === "insights") return item.kind === "insight";
       if (state.filter === "logs") return item.kind === "log";
@@ -191,7 +180,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     });
 
     if (!filtered.length) {
-      el.streamFeed.innerHTML = `
+      feed.innerHTML = `
         <div class="entry-card">
           <div class="entry-meta"><span class="entry-tag">Ready</span><span>Page ${state.currentPage}</span></div>
           <div class="entry-body">Use <strong>Voice</strong>, type a prompt below, or tap the <strong>PDF</strong> icon on the right side bar anytime to open or hide the document drawer.</div>
@@ -200,7 +189,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
       return;
     }
 
-    el.streamFeed.innerHTML = filtered
+    feed.innerHTML = filtered
       .map(
         (item) => `
         <article class="entry-card ${item.kind === "log" ? "log-entry" : ""}">
@@ -217,24 +206,22 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
       )
       .join("");
 
-    el.streamFeed.scrollTop = el.streamFeed.scrollHeight;
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
+    feed.scrollTop = feed.scrollHeight;
   }
 
   function switchView(viewName) {
     state.view = viewName;
     const isWorkspace = viewName === "workspace";
-    el.overviewScreen.classList.toggle("hidden", isWorkspace);
-    el.workspaceScreen.classList.toggle("hidden", !isWorkspace);
-    el.openAppBtn.classList.toggle("hidden", isWorkspace);
-    el.backOverviewBtn.classList.toggle("hidden", !isWorkspace);
+    const overview = getEl("overviewScreen");
+    const workspace = getEl("workspaceScreen");
+    const openBtn = getEl("openAppBtn");
+    const backBtn = getEl("backOverviewBtn");
+
+    if (overview) overview.classList.toggle("hidden", isWorkspace);
+    if (workspace) workspace.classList.toggle("hidden", !isWorkspace);
+    if (openBtn) openBtn.classList.toggle("hidden", isWorkspace);
+    if (backBtn) backBtn.classList.toggle("hidden", !isWorkspace);
+
     closeDropdown();
     if (!isWorkspace) {
       setPdfDrawerOpen(false);
@@ -245,9 +232,12 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
   }
 
   function toggleDropdown(force) {
-    const isOpen = typeof force === "boolean" ? force : !el.toolsDropdownMenu.classList.contains("open");
-    el.toolsDropdownMenu.classList.toggle("open", isOpen);
-    el.toolsMenuBtn.setAttribute("aria-expanded", String(isOpen));
+    const menu = getEl("toolsDropdownMenu");
+    const btn = getEl("toolsMenuBtn");
+    if (!menu) return;
+    const isOpen = typeof force === "boolean" ? force : !menu.classList.contains("open");
+    menu.classList.toggle("open", isOpen);
+    if (btn) btn.setAttribute("aria-expanded", String(isOpen));
   }
 
   function closeDropdown() {
@@ -261,34 +251,43 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
   async function renderPage(pageNum) {
     const total = Math.max(1, state.pages.length);
     state.currentPage = Math.min(Math.max(1, pageNum), total);
-    el.pageCounterText.textContent = `${state.currentPage} / ${total}`;
-    el.activePageBadge.textContent = `Page ${state.currentPage}`;
-    el.docTitleLabel.textContent = state.docTitle;
-    el.prevPageBtn.disabled = state.currentPage <= 1;
-    el.nextPageBtn.disabled = state.currentPage >= total;
 
-    if (state.pdfDoc) {
+    const counter = getEl("pageCounterText");
+    const badge = getEl("activePageBadge");
+    const titleEl = getEl("docTitleLabel");
+    const prevBtn = getEl("prevPageBtn");
+    const nextBtn = getEl("nextPageBtn");
+    const canvas = getEl("pdfCanvas");
+    const stage = getEl("pageTextStage");
+
+    if (counter) counter.textContent = `${state.currentPage} / ${total}`;
+    if (badge) badge.textContent = `Page ${state.currentPage}`;
+    if (titleEl) titleEl.textContent = state.docTitle;
+    if (prevBtn) prevBtn.disabled = state.currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = state.currentPage >= total;
+
+    if (state.pdfDoc && canvas) {
       try {
         const pdfPage = await state.pdfDoc.getPage(state.currentPage);
         const viewport = pdfPage.getViewport({ scale: 1.15 });
-        const ctx = el.pdfCanvas.getContext("2d");
-        el.pdfCanvas.width = viewport.width;
-        el.pdfCanvas.height = viewport.height;
-        el.pdfCanvas.classList.remove("hidden");
+        const ctx = canvas.getContext("2d");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.classList.remove("hidden");
         await pdfPage.render({ canvasContext: ctx, viewport }).promise;
 
         const textContent = await pdfPage.getTextContent();
         const extracted = textContent.items.map((i) => i.str).join(" ").trim();
         state.pages[state.currentPage - 1] = extracted || `[Page ${state.currentPage} rendered — no text layer detected]`;
       } catch (err) {
-        el.pdfCanvas.classList.add("hidden");
+        canvas.classList.add("hidden");
         pushLog("render_pdf_page", "warn", `Canvas render fallback on page ${state.currentPage}: ${err.message}`);
       }
-    } else {
-      el.pdfCanvas.classList.add("hidden");
+    } else if (canvas) {
+      canvas.classList.add("hidden");
     }
 
-    el.pageTextStage.textContent = getActivePageText();
+    if (stage) stage.textContent = getActivePageText();
     pushLog("inspect_page", "ok", `Loaded page ${state.currentPage} of ${total} (${getActivePageText().length} chars)`);
   }
 
@@ -319,11 +318,11 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     }
 
     const rawText = await file.text();
-    const cleaned = rawText.replace(/[^ -~
-	]/g, " ").replace(/
-{3,}/g, "
+    const cleaned = rawText
+      .replace(/[^\x20-\x7E\n\r\t]/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
 
-").trim();
     if (!cleaned) {
       state.pages = [`Uploaded file: ${file.name} (${Math.round(file.size / 1024)} KB). Connect Gemini API or upload a text-based PDF/TXT file.`];
     } else {
@@ -381,8 +380,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
         pushLog("check_numbers_api", `http_${res.status}`, JSON.stringify(data).slice(0, 300));
         pushInsight(
           `Check Numbers / API (Page ${state.currentPage})`,
-          `Numbers found: ${numbers.join(", ") || "None"}
-External API (${res.status}): ${JSON.stringify(data, null, 2)}`
+          `Numbers found: ${numbers.join(", ") || "None"}\nExternal API (${res.status}): ${JSON.stringify(data, null, 2)}`
         );
         speak(`Checked ${numbers.length} numbers on page ${state.currentPage} via external API.`);
         return;
@@ -392,8 +390,7 @@ External API (${res.status}): ${JSON.stringify(data, null, 2)}`
     }
 
     const summary = numbers.length
-      ? `Numbers detected on Page ${state.currentPage}: ${numbers.join(", ")}
-Total numeric tokens: ${numbers.length}.`
+      ? `Numbers detected on Page ${state.currentPage}: ${numbers.join(", ")}\nTotal numeric tokens: ${numbers.length}.`
       : `No numeric values detected on Page ${state.currentPage}.`;
 
     pushLog("check_numbers_api", "ok_local", `Verified ${numbers.length} token(s) deterministically on page ${state.currentPage}`);
@@ -406,16 +403,11 @@ Total numeric tokens: ${numbers.length}.`
     const pageText = getActivePageText();
 
     if (!apiKey) {
-      const preview = pageText.split("
-").slice(0, 4).join(" | ");
+      const preview = pageText.split("\n").slice(0, 4).join(" | ");
       pushLog("gemini_generate", "disconnected_local", `API disconnected; returned deterministic page ${state.currentPage} extract.`);
       pushInsight(
         `${modeLabel} (Disconnected — Page ${state.currentPage})`,
-        `Query: ${instruction}
-
-Active Page Snippet: ${preview}
-
-Tip: Open Tools -> Connect / Disconnect API, paste your key, and click Connect for live session calls.`
+        `Query: ${instruction}\n\nActive Page Snippet: ${preview}\n\nTip: Open Tools -> Connect / Disconnect API, paste your key, and click Connect for live session calls.`
       );
       return;
     }
@@ -437,15 +429,7 @@ Tip: Open Tools -> Connect / Disconnect API, paste your key, and click Connect f
               role: "user",
               parts: [
                 {
-                  text: `You are an analytical assistant reading Document "${state.docTitle}", Page ${state.currentPage} of ${state.pages.length}.
-
-PAGE CONTENT:
-${pageText}
-
-TASK / USER REQUEST:
-${instruction}
-
-Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
+                  text: `You are an analytical assistant reading Document "${state.docTitle}", Page ${state.currentPage} of ${state.pages.length}.\n\nPAGE CONTENT:\n${pageText}\n\nTASK / USER REQUEST:\n${instruction}\n\nRespond clearly, concisely, and anchored to Page ${state.currentPage}.`
                 }
               ]
             }
@@ -459,8 +443,7 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
       }
 
       const replyText =
-        json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("
-").trim() ||
+        json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("\n").trim() ||
         "No text returned by model.";
 
       pushLog("gemini_generate", "ok", `Received ${replyText.length} chars from ${model}`);
@@ -476,9 +459,10 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.onstart = () => el.stopSpeechBtn.classList.remove("hidden");
-    utter.onend = () => el.stopSpeechBtn.classList.add("hidden");
-    utter.onerror = () => el.stopSpeechBtn.classList.add("hidden");
+    const stopBtn = getEl("stopSpeechBtn");
+    utter.onstart = () => stopBtn && stopBtn.classList.remove("hidden");
+    utter.onend = () => stopBtn && stopBtn.classList.add("hidden");
+    utter.onerror = () => stopBtn && stopBtn.classList.add("hidden");
     window.speechSynthesis.speak(utter);
   }
 
@@ -486,13 +470,15 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
-    el.stopSpeechBtn.classList.add("hidden");
+    const stopBtn = getEl("stopSpeechBtn");
+    if (stopBtn) stopBtn.classList.add("hidden");
   }
 
   function handleVoiceCommand(transcript) {
     const clean = transcript.trim();
     if (!clean) return;
-    el.promptInput.value = clean;
+    const promptInput = getEl("promptInput");
+    if (promptInput) promptInput.value = clean;
     pushInsight("Voice Transcript", `"${clean}"`);
 
     const lower = clean.toLowerCase();
@@ -520,10 +506,13 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
 
   function toggleVoiceRecognition() {
     stopSpeech();
+    const statusText = getEl("voiceStatusText");
+    const voiceBtn = getEl("voiceBtn");
+    const voiceBtnLabel = getEl("voiceBtnLabel");
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      el.voiceStatusText.textContent = "Speech API unavailable — type prompt below";
+      if (statusText) statusText.textContent = "Speech API unavailable — type prompt below";
       pushLog("voice_input", "unsupported", "Browser SpeechRecognition not available; use text prompt.");
       return;
     }
@@ -540,31 +529,35 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
 
     rec.onstart = () => {
       state.listening = true;
-      el.voiceBtn.classList.add("listening");
-      el.voiceBtn.setAttribute("aria-pressed", "true");
-      el.voiceBtnLabel.textContent = "Listening";
-      el.voiceStatusText.textContent = "Speak now...";
+      if (voiceBtn) {
+        voiceBtn.classList.add("listening");
+        voiceBtn.setAttribute("aria-pressed", "true");
+      }
+      if (voiceBtnLabel) voiceBtnLabel.textContent = "Listening";
+      if (statusText) statusText.textContent = "Speak now...";
       pushLog("voice_input", "listening", `Started voice capture on Page ${state.currentPage}`);
     };
 
     rec.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript || "";
-      el.voiceStatusText.textContent = `Heard: "${transcript}"`;
+      if (statusText) statusText.textContent = `Heard: "${transcript}"`;
       handleVoiceCommand(transcript);
     };
 
     rec.onerror = (event) => {
       pushLog("voice_input", "error", event.error || "Voice capture error");
-      el.voiceStatusText.textContent = `Voice error: ${event.error || "retry"}`;
+      if (statusText) statusText.textContent = `Voice error: ${event.error || "retry"}`;
     };
 
     rec.onend = () => {
       state.listening = false;
-      el.voiceBtn.classList.remove("listening");
-      el.voiceBtn.setAttribute("aria-pressed", "false");
-      el.voiceBtnLabel.textContent = "Voice";
-      if (!el.voiceStatusText.textContent.startsWith("Heard:")) {
-        el.voiceStatusText.textContent = "Ready";
+      if (voiceBtn) {
+        voiceBtn.classList.remove("listening");
+        voiceBtn.setAttribute("aria-pressed", "false");
+      }
+      if (voiceBtnLabel) voiceBtnLabel.textContent = "Voice";
+      if (statusText && !statusText.textContent.startsWith("Heard:")) {
+        statusText.textContent = "Ready";
       }
     };
 
@@ -573,44 +566,59 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
   }
 
   function openSettingsModal() {
-    el.geminiApiKeyInput.value = sessionConn.connected ? sessionConn.geminiApiKey : "";
+    const keyInput = getEl("geminiApiKeyInput");
+    const modelSelect = getEl("geminiModelSelect");
+    const customInput = getEl("customModelInput");
+    const extInput = getEl("externalCheckUrlInput");
+    const resultBox = getEl("connectionTestResult");
+    const modal = getEl("settingsModal");
+
+    if (keyInput) keyInput.value = sessionConn.connected ? sessionConn.geminiApiKey : "";
     const presetValues = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-    if (presetValues.includes(sessionConn.geminiModel)) {
-      el.geminiModelSelect.value = sessionConn.geminiModel;
-      el.customModelInput.classList.add("hidden");
-    } else {
-      el.geminiModelSelect.value = "custom";
-      el.customModelInput.value = sessionConn.geminiModel;
-      el.customModelInput.classList.remove("hidden");
+    if (modelSelect) {
+      if (presetValues.includes(sessionConn.geminiModel)) {
+        modelSelect.value = sessionConn.geminiModel;
+        if (customInput) customInput.classList.add("hidden");
+      } else {
+        modelSelect.value = "custom";
+        if (customInput) {
+          customInput.value = sessionConn.geminiModel;
+          customInput.classList.remove("hidden");
+        }
+      }
     }
-    el.externalCheckUrlInput.value = sessionConn.connected ? sessionConn.externalCheckUrl : "";
-    el.connectionTestResult.classList.add("hidden");
-    el.settingsModal.classList.remove("hidden");
+    if (extInput) extInput.value = sessionConn.connected ? sessionConn.externalCheckUrl : "";
+    if (resultBox) resultBox.classList.add("hidden");
+    if (modal) modal.classList.remove("hidden");
   }
 
   function closeSettingsModal() {
-    el.settingsModal.classList.add("hidden");
+    const modal = getEl("settingsModal");
+    if (modal) modal.classList.add("hidden");
   }
 
   async function testGeminiKey() {
-    const key = el.geminiApiKeyInput.value.trim();
+    const keyInput = getEl("geminiApiKeyInput");
+    const resultBox = getEl("connectionTestResult");
+    const key = keyInput ? keyInput.value.trim() : "";
     const model = getSelectedModelId();
-    el.connectionTestResult.classList.remove("hidden");
+    if (!resultBox) return;
+    resultBox.classList.remove("hidden");
     if (!key) {
-      el.connectionTestResult.textContent = "Enter an API key in the box first to test.";
+      resultBox.textContent = "Enter an API key in the box first to test.";
       return;
     }
-    el.connectionTestResult.textContent = "Testing connection...";
+    resultBox.textContent = "Testing connection...";
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`,
         { headers: { "x-goog-api-key": key } }
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      el.connectionTestResult.textContent = `Key valid for ${model}. Click Connect to activate for this session.`;
+      resultBox.textContent = `Key valid for ${model}. Click Connect to activate for this session.`;
       pushLog("api_test", "ok", `Verified ${model} (key not stored)`);
     } catch (err) {
-      el.connectionTestResult.textContent = `Test failed: ${err.message}`;
+      resultBox.textContent = `Test failed: ${err.message}`;
       pushLog("api_test", "error", err.message);
     }
   }
@@ -633,31 +641,158 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
     pushLog("export_json", "ok", `Exported ${state.items.length} items to docupulse-session.json`);
   }
 
-  function bindEvents() {
-    el.openAppBtn.addEventListener("click", () => switchView("workspace"));
-    el.heroOpenAppBtn.addEventListener("click", () => switchView("workspace"));
-    el.backOverviewBtn.addEventListener("click", () => {
-      stopSpeech();
-      switchView("overview");
-    });
-    el.brandHomeBtn.addEventListener("click", () => {
-      stopSpeech();
-      switchView("overview");
-    });
-    el.heroSampleLaunchBtn.addEventListener("click", () => {
-      switchView("workspace");
-      loadSampleDoc();
-    });
+  function init() {
+    // Event delegation ensures Open App / Open Big Workspace work reliably on all mobile & desktop browsers
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target) return;
 
-    // Right sidebar toggle: touch icon once to open, touch again to hide
-    el.pdfRailToggleBtn.addEventListener("click", () => setPdfDrawerOpen());
-    el.closePdfDrawerBtn.addEventListener("click", () => setPdfDrawerOpen(false));
-    el.pdfDrawerBackdrop.addEventListener("click", () => setPdfDrawerOpen(false));
-    el.widenPdfBtn.addEventListener("click", () => {
-      state.pdfWide = !state.pdfWide;
-      el.pdfDrawer.classList.toggle("wide", state.pdfWide);
+      if (target.closest("#openAppBtn") || target.closest("#heroOpenAppBtn")) {
+        e.preventDefault();
+        switchView("workspace");
+        return;
+      }
+
+      if (target.closest("#heroSampleLaunchBtn")) {
+        e.preventDefault();
+        switchView("workspace");
+        loadSampleDoc();
+        return;
+      }
+
+      if (target.closest("#backOverviewBtn") || target.closest("#brandHomeBtn")) {
+        e.preventDefault();
+        stopSpeech();
+        switchView("overview");
+        return;
+      }
+
+      if (target.closest("#pdfRailToggleBtn")) {
+        e.preventDefault();
+        setPdfDrawerOpen();
+        return;
+      }
+
+      if (target.closest("#closePdfDrawerBtn") || target.closest("#pdfDrawerBackdrop")) {
+        e.preventDefault();
+        setPdfDrawerOpen(false);
+        return;
+      }
+
+      if (target.closest("#widenPdfBtn")) {
+        e.preventDefault();
+        state.pdfWide = !state.pdfWide;
+        const drawer = getEl("pdfDrawer");
+        if (drawer) drawer.classList.toggle("wide", state.pdfWide);
+        return;
+      }
+
+      if (target.closest("#railUploadBtn")) {
+        e.preventDefault();
+        const fileIn = getEl("pdfFileInput");
+        if (fileIn) fileIn.click();
+        return;
+      }
+
+      if (target.closest("#voiceBtn")) {
+        e.preventDefault();
+        toggleVoiceRecognition();
+        return;
+      }
+
+      if (target.closest("#stopSpeechBtn")) {
+        e.preventDefault();
+        stopSpeech();
+        return;
+      }
+
+      if (target.closest("#toolsMenuBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleDropdown();
+        return;
+      }
+
+      const menuBtn = target.closest("#toolsDropdownMenu [data-action]");
+      if (menuBtn) {
+        e.preventDefault();
+        const action = menuBtn.getAttribute("data-action");
+        closeDropdown();
+
+        if (action === "toggle-pdf") setPdfDrawerOpen();
+        else if (action === "upload-pdf") {
+          const fileIn = getEl("pdfFileInput");
+          if (fileIn) fileIn.click();
+        } else if (action === "load-sample") loadSampleDoc();
+        else if (action === "check-numbers") runCheckNumbersApi();
+        else if (action === "api-settings") openSettingsModal();
+        else if (action === "export-json") exportSessionJson();
+        else if (action === "clear-feed") {
+          state.items = [];
+          renderFeed();
+        }
+        return;
+      }
+
+      if (target.closest("#prevPageBtn")) {
+        e.preventDefault();
+        renderPage(state.currentPage - 1);
+        return;
+      }
+
+      if (target.closest("#nextPageBtn")) {
+        e.preventDefault();
+        renderPage(state.currentPage + 1);
+        return;
+      }
+
+      const filterTab = target.closest(".filter-tab");
+      if (filterTab) {
+        e.preventDefault();
+        document.querySelectorAll(".filter-tab").forEach((t) => t.classList.remove("active"));
+        filterTab.classList.add("active");
+        state.filter = filterTab.getAttribute("data-filter") || "all";
+        renderFeed();
+        return;
+      }
+
+      const jumpBtn = target.closest("[data-jump-page]");
+      if (jumpBtn) {
+        e.preventDefault();
+        const p = parseInt(jumpBtn.getAttribute("data-jump-page"), 10);
+        if (!Number.isNaN(p)) renderPage(p);
+        return;
+      }
+
+      if (target.closest("#closeSettingsBtn")) {
+        e.preventDefault();
+        closeSettingsModal();
+        return;
+      }
+
+      if (target.closest("#testApiBtn")) {
+        e.preventDefault();
+        testGeminiKey();
+        return;
+      }
+
+      if (target.closest("#disconnectApiBtn")) {
+        e.preventDefault();
+        disconnectSessionApi();
+        return;
+      }
+
+      if (target.closest("#connectApiBtn")) {
+        e.preventDefault();
+        connectSessionApi();
+        return;
+      }
+
+      const dropdownMenu = getEl("toolsDropdownMenu");
+      if (dropdownMenu && !dropdownMenu.contains(target)) {
+        closeDropdown();
+      }
     });
-    el.railUploadBtn.addEventListener("click", () => el.pdfFileInput.click());
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -666,99 +801,57 @@ Respond clearly, concisely, and anchored to Page ${state.currentPage}.`
       }
     });
 
-    el.voiceBtn.addEventListener("click", toggleVoiceRecognition);
-    el.stopSpeechBtn.addEventListener("click", stopSpeech);
-
-    el.toolsMenuBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleDropdown();
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!el.toolsDropdownMenu.contains(e.target) && e.target !== el.toolsMenuBtn) {
-        closeDropdown();
-      }
-    });
-
-    el.toolsDropdownMenu.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const action = btn.getAttribute("data-action");
-      closeDropdown();
-
-      if (action === "toggle-pdf") setPdfDrawerOpen();
-      else if (action === "upload-pdf") el.pdfFileInput.click();
-      else if (action === "load-sample") loadSampleDoc();
-      else if (action === "check-numbers") runCheckNumbersApi();
-      else if (action === "api-settings") openSettingsModal();
-      else if (action === "export-json") exportSessionJson();
-      else if (action === "clear-feed") {
-        state.items = [];
-        renderFeed();
-      }
-    });
-
-    el.pdfFileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (file) handleFileUpload(file);
-      e.target.value = "";
-    });
-
-    el.prevPageBtn.addEventListener("click", () => renderPage(state.currentPage - 1));
-    el.nextPageBtn.addEventListener("click", () => renderPage(state.currentPage + 1));
-
-    document.querySelectorAll(".filter-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".filter-tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        state.filter = tab.getAttribute("data-filter") || "all";
-        renderFeed();
+    const pdfFileInput = getEl("pdfFileInput");
+    if (pdfFileInput) {
+      pdfFileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleFileUpload(file);
+        e.target.value = "";
       });
-    });
+    }
 
-    el.streamFeed.addEventListener("click", (e) => {
-      const jumpBtn = e.target.closest("[data-jump-page]");
-      if (!jumpBtn) return;
-      const p = parseInt(jumpBtn.getAttribute("data-jump-page"), 10);
-      if (!Number.isNaN(p)) {
-        renderPage(p);
-      }
-    });
+    const promptForm = getEl("promptForm");
+    if (promptForm) {
+      promptForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const promptInput = getEl("promptInput");
+        const q = promptInput ? promptInput.value.trim() : "";
+        if (!q) return;
+        if (promptInput) promptInput.value = "";
 
-    el.promptForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const q = el.promptInput.value.trim();
-      if (!q) return;
-      el.promptInput.value = "";
+        const lower = q.toLowerCase();
+        const pageMatch = lower.match(/^(?:go to\s*)?(?:page|pg)\s*(\d+)$/);
+        if (pageMatch) {
+          renderPage(parseInt(pageMatch[1], 10));
+          return;
+        }
+        if (lower.includes("check number") || lower.includes("api")) {
+          runCheckNumbersApi();
+          return;
+        }
+        callGemini(q, "Analysis");
+      });
+    }
 
-      const lower = q.toLowerCase();
-      const pageMatch = lower.match(/^(?:go to\s*)?(?:page|pg)\s*(\d+)$/);
-      if (pageMatch) {
-        renderPage(parseInt(pageMatch[1], 10));
-        return;
-      }
-      if (lower.includes("check number") || lower.includes("api")) {
-        runCheckNumbersApi();
-        return;
-      }
-      callGemini(q, "Analysis");
-    });
-
-    el.geminiModelSelect.addEventListener("change", () => {
-      el.customModelInput.classList.toggle("hidden", el.geminiModelSelect.value !== "custom");
-    });
-
-    el.closeSettingsBtn.addEventListener("click", closeSettingsModal);
-    el.testApiBtn.addEventListener("click", testGeminiKey);
-    el.disconnectApiBtn.addEventListener("click", disconnectSessionApi);
-    el.connectApiBtn.addEventListener("click", connectSessionApi);
+    const modelSelect = getEl("geminiModelSelect");
+    if (modelSelect) {
+      modelSelect.addEventListener("change", () => {
+        const customInput = getEl("customModelInput");
+        if (customInput) customInput.classList.toggle("hidden", modelSelect.value !== "custom");
+      });
+    }
 
     window.addEventListener("pagehide", () => {
       wipeMemoryConnection();
     });
+
+    updateApiStatusBadge();
+    switchView("overview");
   }
 
-  updateApiStatusBadge();
-  bindEvents();
-  switchView("overview");
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
