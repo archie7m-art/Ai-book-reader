@@ -14,6 +14,12 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">DocuPulse Voice</span>
       </button>
+    </div>
+
+    <div class="header-middle">
+      <button id="headerConnectApiBtn" class="btn btn-api-mid" type="button" title="Connect or Disconnect Session API">
+        Connect API
+      </button>
       <span class="header-badge" id="apiStatusPill">API: Disconnected</span>
     </div>
 
@@ -54,9 +60,9 @@
         <div class="card-tag">Ephemeral API Session</div>
         <h2>Memory-Only Connection &amp; Live API Logs</h2>
         <p>
-          Open <strong>Tools &#9662; &rarr; Connect / Disconnect API</strong>, paste your Gemini API key, click
-          <strong>Connect</strong>, and inspect every request in <code>API Logs</code> while keeping keys out of browser
-          storage.
+          Tap <strong>Connect API</strong> in the top header (or <strong>Tools &#9662; &rarr; Connect / Disconnect API</strong>),
+          paste your Gemini API key, click <strong>Connect</strong>, and inspect every request in <code>API Logs</code>
+          while keeping keys out of browser storage.
         </p>
       </article>
     </section>
@@ -195,10 +201,10 @@
           autocomplete="off"
         />
 
-        <label class="field-label" for="geminiModelSelect">Gemini Free-Tier Model</label>
+        <label class="field-label" for="geminiModelSelect">Gemini Model</label>
         <select id="geminiModelSelect" class="text-input">
-          <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Recommended Free Tier)</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Fast / Lightweight)</option>
+          <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Recommended)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast / Lightweight)</option>
           <option value="custom">Custom model ID...</option>
         </select>
 
@@ -206,7 +212,7 @@
           id="customModelInput"
           type="text"
           class="text-input hidden"
-          placeholder="Enter custom model ID (e.g. gemini-2.5-flash)"
+          placeholder="Enter custom model ID (e.g. gemini-3.8-flash)"
           autocomplete="off"
         />
 

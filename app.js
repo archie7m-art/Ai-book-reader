@@ -23,11 +23,13 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
 4. Target dispatch window: 06:30 AM IST for morning catering slots.`
   ];
 
+  const DEFAULT_MODEL = "gemini-3.8-flash";
+
   // Ephemeral in-memory session connection only — never persisted to localStorage or disk
   const sessionConn = {
     connected: false,
     geminiApiKey: "",
-    geminiModel: "gemini-2.5-flash",
+    geminiModel: DEFAULT_MODEL,
     externalCheckUrl: ""
   };
 
@@ -67,9 +69,9 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     const sel = getEl("geminiModelSelect");
     const custom = getEl("customModelInput");
     if (sel && sel.value === "custom") {
-      return ((custom && custom.value) || "gemini-2.5-flash").trim();
+      return ((custom && custom.value) || DEFAULT_MODEL).trim();
     }
-    return ((sel && sel.value) || "gemini-2.5-flash").trim();
+    return ((sel && sel.value) || DEFAULT_MODEL).trim();
   }
 
   function wipeMemoryConnection() {
@@ -80,15 +82,22 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
 
   function updateApiStatusBadge() {
     const pill = getEl("apiStatusPill");
-    if (!pill) return;
-    if (sessionConn.connected && sessionConn.geminiApiKey) {
-      pill.textContent = sessionConn.externalCheckUrl
-        ? "Connected (Memory + Ext)"
-        : "Connected (Memory)";
-      pill.classList.add("connected");
-    } else {
-      pill.textContent = "API: Disconnected";
-      pill.classList.remove("connected");
+    const midBtn = getEl("headerConnectApiBtn");
+    const isConnected = Boolean(sessionConn.connected && sessionConn.geminiApiKey);
+    if (pill) {
+      if (isConnected) {
+        pill.textContent = sessionConn.externalCheckUrl
+          ? "Connected (Memory + Ext)"
+          : "Connected (Memory)";
+        pill.classList.add("connected");
+      } else {
+        pill.textContent = "API: Disconnected";
+        pill.classList.remove("connected");
+      }
+    }
+    if (midBtn) {
+      midBtn.textContent = isConnected ? "API Connected" : "Connect API";
+      midBtn.classList.toggle("connected", isConnected);
     }
   }
 
@@ -183,7 +192,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
       feed.innerHTML = `
         <div class="entry-card">
           <div class="entry-meta"><span class="entry-tag">Ready</span><span>Page ${state.currentPage}</span></div>
-          <div class="entry-body">Use <strong>Voice</strong>, type a prompt below, or tap the <strong>PDF</strong> icon on the right side bar anytime to open or hide the document drawer.</div>
+          <div class="entry-body">Tap <strong>Connect API</strong> in the header, use <strong>Voice</strong> or prompts below, and tap the <strong>PDF</strong> icon on the right side bar anytime to open or hide the document drawer.</div>
         </div>
       `;
       return;
@@ -407,12 +416,12 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
       pushLog("gemini_generate", "disconnected_local", `API disconnected; returned deterministic page ${state.currentPage} extract.`);
       pushInsight(
         `${modeLabel} (Disconnected — Page ${state.currentPage})`,
-        `Query: ${instruction}\n\nActive Page Snippet: ${preview}\n\nTip: Open Tools -> Connect / Disconnect API, paste your key, and click Connect for live session calls.`
+        `Query: ${instruction}\n\nActive Page Snippet: ${preview}\n\nTip: Tap Connect API in the header, paste your key, and click Connect for live session calls.`
       );
       return;
     }
 
-    const model = (sessionConn.geminiModel || "gemini-2.5-flash").trim();
+    const model = (sessionConn.geminiModel || DEFAULT_MODEL).trim();
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     pushLog("gemini_generate", "request", `POST ${model} on Page ${state.currentPage}`);
 
@@ -574,7 +583,7 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
     const modal = getEl("settingsModal");
 
     if (keyInput) keyInput.value = sessionConn.connected ? sessionConn.geminiApiKey : "";
-    const presetValues = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+    const presetValues = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     if (modelSelect) {
       if (presetValues.includes(sessionConn.geminiModel)) {
         modelSelect.value = sessionConn.geminiModel;
@@ -642,10 +651,15 @@ Note: Confirm HSN classification on foil lids before final dispatch sign-off.`,
   }
 
   function init() {
-    // Event delegation ensures Open App / Open Big Workspace work reliably on all mobile & desktop browsers
     document.addEventListener("click", (e) => {
       const target = e.target;
       if (!target) return;
+
+      if (target.closest("#headerConnectApiBtn")) {
+        e.preventDefault();
+        openSettingsModal();
+        return;
+      }
 
       if (target.closest("#openAppBtn") || target.closest("#heroOpenAppBtn")) {
         e.preventDefault();
